@@ -1,6 +1,6 @@
 // Runs the built site in Chrome with fake microphone audio and saves screenshots in e2e/out/.
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
@@ -17,7 +17,12 @@ wav.write('data', 36); wav.writeUInt32LE(rate * 20, 40);
 for (let i = 0; i < rate * 10; i++) wav.writeInt16LE(Math.round((Math.random() - 0.5) * 20_000), 44 + i * 2);
 writeFileSync(`${OUT}noise.wav`, wav);
 
-const server = await preview({ preview: { port: 4179, strictPort: true, host: '127.0.0.1' }, logLevel: 'error' });
+// The same headers as in production, so a content security policy that breaks a screen fails here.
+const headers = Object.fromEntries(
+  readFileSync(new URL('../dist/_headers', import.meta.url), 'utf8').split('\n').slice(1).filter(Boolean)
+    .map((line) => line.trim().split(/: (.*)/s, 2)),
+);
+const server = await preview({ preview: { port: 4179, strictPort: true, host: '127.0.0.1', headers }, logLevel: 'error' });
 const url = 'http://127.0.0.1:4179/';
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -57,6 +62,7 @@ async function open({ settings = {}, session, controlled = true, allow = true, s
         tone.connect(gain).connect(out);
         tone.start();
         window.loud = (on) => { gain.gain.value = on ? 0.5 : 0.001; };
+        window.micState = () => out.stream.getAudioTracks()[0].readyState;
         window.unplug = () => out.stream.getAudioTracks()[0].dispatchEvent(new Event('ended'));
         return out.stream;
       };
@@ -161,9 +167,15 @@ const checks = {
     const now = Date.now();
     const page = await open({ session: { startedAt: now - 45 * MIN, plannedEnd: now + 3000, addedMs: 0, spills: 0 } });
     await page.getByRole('timer').waitFor();
+    await page.waitForFunction(() => window.micState?.() === 'live');
     await page.getByRole('heading', { name: 'Pause!' }).waitFor({ timeout: 6000 });
     await sleep(1500);
     await shot(page, 'break');
+    assert.equal(await page.evaluate(() => window.micState()), 'ended', 'the microphone must be off during the break');
+    await page.reload();
+    await page.getByRole('heading', { name: 'Pause!' }).waitFor();
+    await sleep(500);
+    assert.equal(await page.evaluate(() => typeof window.micState), 'undefined', 'a reload during the break must not open the microphone');
     await page.getByRole('button', { name: 'Ny økt' }).click();
     await page.getByRole('button', { name: 'Start', exact: true }).waitFor();
     assert.equal(await saved(page), null);

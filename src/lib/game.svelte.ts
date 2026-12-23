@@ -55,12 +55,12 @@ class Game {
     const stored = parseSession(load('stfu.session'));
     if (stored && breakEndsAt(stored, this.settings) > Date.now()) {
       this.session = stored;
-      void this.startMic();
+      if (this.phase === 'class') void this.startMic();
       void this.#keepAwake();
     }
-    setInterval(() => (this.now = Date.now()), 100);
+    setInterval(() => this.#tick(), 100);
     document.addEventListener('visibilitychange', () => {
-      this.now = Date.now();
+      this.#tick();
       void this.#keepAwake();
     });
   }
@@ -107,9 +107,7 @@ class Game {
     this.#setSession(null);
     this.clock = null;
     this.lastSpill = null;
-    this.heat = 0;
-    this.#mic.stop();
-    this.mic = 'off';
+    this.#stopMic();
     void this.#wakeLock?.release();
     this.#wakeLock = null;
   }
@@ -118,6 +116,17 @@ class Game {
     this.listening = !this.listening;
     this.#gate = { ...this.#gate, heatMs: 0 };
     this.heat = 0;
+  }
+
+  #tick() {
+    this.now = Date.now();
+    // Nothing is measured during the break, so the browser should not show the microphone as in use.
+    if (this.phase === 'break' && this.mic !== 'off') this.#stopMic();
+  }
+
+  #stopMic() {
+    this.#mic.stop();
+    this.#onMicStatus('off');
   }
 
   #setSession(session: Session | null) {
