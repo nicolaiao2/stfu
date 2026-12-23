@@ -1,85 +1,50 @@
-# 🥛 Quiet Break — Instructions
+# STFU (Stille Tid For Undervisning)
 
-## Project Overview
+A static website a teacher runs on a classroom projector. It counts down to the break. Sustained noise adds time to the countdown, spills water from a glass and sprays STFU across the screen. The audience is 14-16-year-olds, so it should be funny and look great. All interface text is Norwegian (bokmål).
 
-This Streamlit project creates an interactive classroom noise monitor. The interface displays a virtual glass of water that drains faster when the room gets noisy, using live microphone input. The remaining water at the end of the class determines the students' break time.
+## Behaviour that must stay true
 
-## Key Features
+- **Time:** the teacher sets the break as minutes left or as a clock time, and can change every setting during class without stopping the timer. Time already added is kept.
+- **Break:** it always ends at its originally planned time, so added time shortens it. Maximum added time can never exceed the break length.
+- **Noise:** the level must stay above the threshold for `holdSec` to count. Quiet moments drain that build-up, so coughs and bumps do not trigger a spill. A cooldown follows every spill.
+- **Glass:** it starts full and only loses water. Water left = 1 - added time / maximum. When it is empty, no more time is added and no STFU is shown.
+- **Pause lytting:** stops noise from counting while the countdown continues.
+- **Clock:** calculate from timestamps, never by counting ticks. Sleep, hidden tabs and reloads must not shift the time.
+- **Privacy:** audio is measured in the browser and never recorded or sent anywhere. There is no backend and no analytics.
 
-* **Setup page:** Teacher sets class duration, initial water volume, noise sensitivity, and max break time.
-* **Live class page:** Monitors microphone input via WebRTC (`streamlit-webrtc`) and drains the glass dynamically.
-* **Visualization:** Simple SVG rendering of the glass updates as noise increases.
-* **Break calculation:** Remaining water (ml) ≈ break minutes (capped at max break).
+## Layout
 
-## Main Files
+- `src/lib/session.ts`: all timer, spill and noise-gate rules as pure functions, tested in `session.test.ts`
+- `src/lib/mic.ts` and `public/level-worklet.js`: microphone and loudness measurement on the audio thread
+- `src/lib/game.svelte.ts`: the shared app state that connects microphone, rules and screens
+- `src/lib/scene.ts`: canvas animation of the glass, water and puddle
+- `src/lib/wall.ts`: the painted brick wall
+- `src/components/`: the setup, class and break screens and their parts
+- `e2e/run.mjs`: runs the built site in Chrome with fake microphone audio and saves screenshots in `e2e/out/`
 
-* **`app.py`** — Core Streamlit application.
-
-  * Contains two main functions: `settings_page()` and `class_page()`.
-  * Uses a `NoiseProcessor` class (inherits `AudioProcessorBase`) to compute RMS noise levels.
-  * Uses `streamlit_autorefresh` for smooth, periodic UI updates.
-* **`pyproject.toml`** — Project metadata and dependencies, managed with [uv](https://docs.astral.sh/uv/). Top-level deps: `streamlit`, `streamlit-webrtc`, `streamlit-autorefresh`, `numpy`, `requests`, `av`. Dev deps (`pytest`, `ruff`) live in the `dev` dependency group.
-* **`Makefile`** — Common dev commands (`sync`, `serve`, `test`, `lint`, `format`, `clean`).
-
-## Development Commands
-
-This project uses **uv** for dependency management (no more `pip install`).
-
-```bash
-make sync     # uv sync — create .venv and install dependencies
-make serve    # uv run streamlit run app.py
-make test     # uv run pytest
-```
-
-Or call uv directly:
+## Commands
 
 ```bash
-uv sync
-uv run streamlit run app.py
-uv run pytest
+npm install
+npm run dev      # http://localhost:5173
+npm test         # rules
+npm run check    # types
+npm run build    # output in dist/
+npm run e2e      # needs a build and Google Chrome
 ```
 
-## Project Structure
+## Visual direction
 
-```
-project-root/
-│
-├── app.py            # Streamlit entrypoint + router
-├── stfu/             # Application package (state, audio, servers, ui)
-├── tests/            # pytest suite
-├── pyproject.toml    # Project metadata & dependencies (uv)
-├── uv.lock           # Locked dependency versions
-├── Makefile          # Common dev commands
-└── README.md         # General documentation
-```
+The visuals are the main point of the project. Put real effort into them, and look at screenshots before calling visual work finished.
 
-## Copilot Tips
+- A graffiti wall at night: brick, neon spray paint, drips, stickers and marker lettering. Forms sit on pasted-up paper, so they stay easy to read.
+- The glass is the hero, a sticker-style character with a thick outline and a face that reacts to the noise.
+- The timer must be readable from the back row at 1280x720.
+- Fonts are self-hosted and must support æ, ø and å.
+- Respect `prefers-reduced-motion`, and never flash more than three times per second.
 
-* **Navigation logic:** The app uses `st.session_state.configured` to route between setup and class pages. Any new pages should follow the same pattern.
-* **State management:** Keep all new session state keys inside `init_state()` to ensure consistent initialization.
-* **Mic input:** If modifying noise logic, adjust scaling in `NoiseProcessor.recv_audio()` (the `compressed * 8.0` part controls sensitivity curve).
-* **Visual updates:** SVG in `render_glass()` can be replaced with more advanced visuals, but keep the height/width ratio consistent.
-* **Auto-refresh:** `st_autorefresh(interval=500, key="tick")` controls UI refresh rate (2x/sec). Tune for performance.
-* **Extensibility ideas:**
+## Working here
 
-  * Add pause/resume logic via a `paused` flag in session state.
-  * Add a history or log of noise levels.
-  * Save break-time results per session.
-
-## Example Additions
-
-* **Persistent session logs:** Store end-of-class results in a local CSV.
-* **Classroom leaderboard:** Track quietest classes over time.
-* **Alternative UI:** Replace glass with progress bar or animated waves.
-
-## Troubleshooting
-
-* `AttributeError: module 'streamlit' has no attribute 'experimental_rerun'` → Use `st.rerun()` instead.
-* `st.autorefresh()` not found → install `streamlit-autorefresh`.
-* No mic input → ensure browser permissions allow microphone access.
-
----
-
-**Author:** Nicolai Olsen
-**Frameworks:** Streamlit + streamlit-webrtc
-**Purpose:** Lighthearted classroom engagement & noise discipline tool.
+- Keep dependencies minimal and leave out features nobody asked for.
+- Put new rules in `session.ts` with a test, not in components.
+- Work is done when tests, type check, build and `npm run e2e` pass, and the screenshots look right.

@@ -1,69 +1,43 @@
-# 🥛 Quiet Break (`stfu` — *Sound Then Fill Up*)
+# STFU 🥛
 
-An interactive classroom noise monitor built with [Streamlit](https://streamlit.io/).
-A virtual glass of water drains faster when the room gets noisy, using live
-microphone input via WebRTC. Whatever water is left when class ends decides how
-long the break is.
+**Stille Tid For Undervisning.** En nedtelling til pause for klasserommet. Bråker klassen for lenge, velter glasset, vannet renner ut, og pausen starter senere.
 
-## How it works
+## Slik brukes den
 
-- **Setup page** — the teacher picks class duration, starting water volume, noise
-  sensitivity, the loud-noise spill penalty, and a maximum break time.
-- **Live class page** — the microphone is sampled through WebRTC, an RMS-based
-  loudness level drains (and occasionally spills) the glass, and the UI
-  auto-refreshes a couple of times per second.
-- **Break time** — remaining water (ml) maps to break minutes, capped at the
-  configured maximum.
+1. Skriv hvor lenge det er til pause, eller når pausen starter. Det går fint å begynne midt i timen.
+2. Slå på mikrofonen med maskinen der den skal stå, og dra **Grense** til like over det som er greit.
+3. Trykk **Start** og vis siden på storskjermen.
 
-## Requirements
+Korte lyder teller ikke. Bråket må vare en stund (1,5 sekunder fra start), og etter hvert søl er det en kort pause før neste. Alt kan endres underveis under **Innstillinger**. Bruk **Pause lytting** når klassen skal ha gruppearbeid, eller når læreren snakker.
 
-- Python ≥ 3.11
-- [uv](https://docs.astral.sh/uv/) for dependency management
-- A microphone, and a browser that grants it permission
+Pausen slutter alltid til planlagt tid, så straffen gjør den kortere. Når glasset er tomt, er maks straff nådd.
 
-## Getting started
-
-```bash
-make sync     # create .venv and install dependencies (uv sync)
-make serve    # run the app at http://localhost:8501
-```
-
-Or directly with uv:
-
-```bash
-uv sync
-uv run streamlit run app.py
-```
-
-## Make targets
-
-| Target         | Description                                  |
-| -------------- | -------------------------------------------- |
-| `make sync`    | Create the virtualenv and install deps       |
-| `make serve`   | Run the Streamlit app locally                |
-| `make test`    | Run the test suite (`pytest`)                |
-| `make lint`    | Check code style with `ruff`                 |
-| `make format`  | Auto-format code with `ruff`                 |
-| `make clean`   | Remove the virtualenv and caches             |
-
-`make install` / `make run` are aliases for `sync` / `serve`.
-
-## Project layout
-
-```
-stfu/
-├── app.py                  # Streamlit entrypoint + router
-├── stfu/
-│   ├── state.py            # Session-state initialization
-│   ├── audio/              # NoiseProcessor (RMS loudness) + sounds
-│   ├── servers/ice.py      # WebRTC ICE-server fetching
-│   └── ui/                 # Glass SVG rendering + setup/class pages
-├── tests/                  # pytest suite
-├── pyproject.toml          # Project metadata & dependencies (uv)
-└── Makefile                # Common dev commands
-```
+Lyden måles bare i nettleseren. Ingenting blir tatt opp eller sendt noe sted.
 
 ## Development
 
-Dependencies are declared in `pyproject.toml` and locked in `uv.lock`. Run tests
-with `make test` and lint/format with `make lint` / `make format`.
+Svelte, Vite and TypeScript, built to static files. Requires Node 22.12 or newer.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # timer and noise rules
+npm run check    # types
+npm run build    # output in dist/
+npm run e2e      # browser checks and screenshots; needs a build and Google Chrome
+```
+
+`AGENTS.md` describes the rules, file layout and visual direction. The old Streamlit version is available under the git tag `streamlit-final`.
+
+## Hosting on Cloudflare Pages
+
+Microphone access requires HTTPS, which Cloudflare Pages provides.
+
+```bash
+npm run build
+npx wrangler login
+npx wrangler pages project create stfu --production-branch main
+npx wrangler pages deploy dist --branch main
+```
+
+To publish on every push instead, connect the GitHub repository in the Cloudflare dashboard with build command `npm run build` and output directory `dist`.
