@@ -261,6 +261,28 @@ const checks = {
     assert.equal((await saved(page)).spills, 1);
     return page;
   },
+  async 'warns when the penalty can take the whole break'() {
+    const pages = await Promise.all([[1280, 720], [1920, 1080], [360, 640], [667, 331]].map(async (size) => {
+      const page = await open({ size });
+      await page.getByRole('button', { name: 'Slå på mikrofonen' }).click();
+      await page.getByRole('slider', { name: 'Støygrense' }).waitFor();
+      const warning = page.getByText('Klassen kan miste hele pausen');
+      assert.equal(await warning.count(), 0);
+      await page.getByLabel('Pause om').fill('5'); await page.getByLabel('Pause om').press('Enter');
+      await page.getByLabel('Maks straff').fill('15'); await page.getByLabel('Maks straff').press('Enter');
+      await warning.scrollIntoViewIfNeeded();
+      await sleep(500);
+      await shot(page, `setup-warning-${size.join('x')}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page must not scroll sideways');
+      const cut = await page.evaluate(() => [...document.querySelectorAll('.grid input')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth).length);
+      assert.equal(cut, 0, 'numbers must not be cut off');
+      await page.getByLabel('Maks straff').fill('14'); await page.getByLabel('Maks straff').press('Enter');
+      await warning.waitFor({ state: 'detached' });
+      return page;
+    }));
+    pages[0].errors.push(...pages.slice(1).flatMap((p) => p.errors));
+    return pages[0];
+  },
   async 'every STFU variant'() {
     const pages = await Promise.all([1, 2, 3].map(async (spills) => {
       const page = await open({ session: running({ spills, addedMs: spills * 60_000 }), settings: { holdSec: 0.3 } });

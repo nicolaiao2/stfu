@@ -44,6 +44,14 @@
   }
   .loud .limit, .loud .limit span { background: var(--pink); }
   .idle .paint, .idle .peak { opacity: 0.25; }
-  input { position: absolute; inset: -0.6rem -0.75rem; width: calc(100% + 1.5rem); height: calc(100% + 1.2rem); margin: 0; opacity: 0; cursor: ew-resize; }
+  /* The invisible thumb is what a finger must hit on iOS. The input sticks out half a thumb on each side, so its centre follows the limit marker. */
+  input {
+    --thumb: 3rem;
+    position: absolute; inset: -1.7rem calc(var(--thumb) / -2) -0.6rem; width: calc(100% + var(--thumb)); height: calc(100% + 2.3rem);
+    margin: 0; opacity: 0; cursor: ew-resize; appearance: none; touch-action: pan-y;
+  }
+  input::-webkit-slider-runnable-track { height: 100%; }
+  input::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: 100%; }
+  input::-moz-range-thumb { width: var(--thumb); height: 100%; border: 0; }
   .meter:has(input:focus-visible) .limit { outline: 4px solid var(--cyan); outline-offset: 2px; }
 </style>

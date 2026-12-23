@@ -39,9 +39,18 @@ The visuals are the main point of the project. Put real effort into them, and lo
 
 - A graffiti wall at night: brick, neon spray paint, drips, stickers and marker lettering. Forms sit on pasted-up paper, so they stay easy to read.
 - The glass is the hero, a sticker-style character with a thick outline and a face that reacts to the noise.
-- The timer must be readable from the back row at 1280x720.
 - Fonts are self-hosted and must support æ, ø and å.
 - Respect `prefers-reduced-motion`, and never flash more than three times per second.
+
+## Screens
+
+Every interface change must work on all three. Check the screenshots for each before calling it finished.
+
+- **Phone (from 360 px wide, portrait and landscape):** the class and break screens show everything without scrolling or overlap. Controls are easy to hit with a thumb, and nothing depends on hover.
+- **PC (1280x720 to 1920x1080):** use the space, so the glass and timer grow with the screen.
+- **Projector (often 1280x720 in a lit room):** black turns grey and dark colours blend together. The timer must be readable from the back row. Text and anything that carries meaning needs a contrast of at least 4.5:1, and 7:1 for the timer and status text. Never rely on glow, thin lines, small dark-on-dark details or colour alone.
+
+`npm run e2e` checks fit and overlap on phones only. It does not measure contrast, so check that yourself. Add new screens or states to its phone and 1920x1080 screenshots.
 
 ## Working here
 

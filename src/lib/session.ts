@@ -68,6 +68,8 @@ export function parseSession(raw: unknown): Session | null {
 
 export const endsAt = (x: Session) => x.plannedEnd + x.addedMs;
 export const breakEndsAt = (x: Session, s: Settings) => x.plannedEnd + s.breakMin * MIN;
+/** What is left of the break if the class gets the maximum penalty. Time already added counts even when the maximum is lowered later. */
+export const shortestBreakMs = (s: Settings, addedMs = 0) => Math.max(0, s.breakMin * MIN - Math.max(s.maxExtraMin * MIN, addedMs));
 export const waterLeft = (x: Session, s: Settings) => Math.max(0, 1 - x.addedMs / (s.maxExtraMin * MIN));
 
 /** Returns the same session when the glass is already empty. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addSpill, breakEndsAt, clockToMs, DEFAULTS, endsAt, formatTime, newGate,
-  newSession, normalizeSettings, parseSession, stepGate, waterLeft,
+  newSession, normalizeSettings, parseSession, shortestBreakMs, stepGate, waterLeft,
 } from './session';
 
 const MIN = 60_000;
@@ -32,6 +32,18 @@ describe('session', () => {
     expect(waterLeft(x, s)).toBe(0);
     expect(addSpill(x, s)).toBe(x);
     expect(x.addedMs).toBe(2 * MIN);
+  });
+});
+
+describe('shortest break', () => {
+  it('is what the maximum penalty leaves, and nothing when the penalty is as long as the break', () => {
+    expect(shortestBreakMs({ ...s, maxExtraMin: 5 })).toBe(10 * MIN);
+    expect(shortestBreakMs({ ...s, maxExtraMin: 15 })).toBe(0);
+  });
+
+  it('counts time already added when the maximum or the break is shortened mid-class', () => {
+    expect(shortestBreakMs({ ...s, maxExtraMin: 5 }, 12 * MIN)).toBe(3 * MIN);
+    expect(shortestBreakMs({ ...s, breakMin: 10, maxExtraMin: 5 }, 12 * MIN)).toBe(0);
   });
 });
 
