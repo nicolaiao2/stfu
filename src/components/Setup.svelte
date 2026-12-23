@@ -17,12 +17,12 @@
     <h2>Klar for litt ro?</h2>
     <SettingsFields />
     <div class="mic">
-      <h3>Hvor går grensa?</h3>
+      <h3>Hvor går lydgrensen?</h3>
       {#if game.mic === 'on'}
         <p>Snakk som vanlig, og dra grensa til like over det du synes er greit.</p>
         <Meter />
       {:else if game.mic === 'off' || game.mic === 'starting'}
-        <p>Sett maskinen der den skal stå. Lyden måles bare her og blir aldri tatt opp.</p>
+        <p>Sett maskinen der den skal stå. Lyden måles derfra, og blir aldri tatt opp.</p>
         <button class="btn" disabled={game.mic === 'starting'} onclick={() => game.startMic()}>Slå på mikrofonen</button>
       {/if}
       <MicHelp />

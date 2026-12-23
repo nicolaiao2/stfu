@@ -18,7 +18,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 body { min-height: 100vh; overflow-x: hidden; }
-#app { min-height: 100vh; }
+#app { min-height: 100vh; overflow-x: clip; }
 h1, h2 { font-weight: 400; line-height: 1; }
 
 button, input { font: inherit; color: inherit; }
