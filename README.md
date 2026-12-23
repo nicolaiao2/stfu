@@ -29,15 +29,8 @@ npm run e2e      # browser checks and screenshots; needs a build and Google Chro
 
 `AGENTS.md` describes the rules, file layout and visual direction. The old Streamlit version is available under the git tag `streamlit-final`.
 
-## Hosting on Cloudflare Pages
+## Hosting on Cloudflare Workers
 
-Microphone access requires HTTPS, which Cloudflare Pages provides.
+Microphone access requires HTTPS, which Cloudflare provides. The site is served as static files, configured in `wrangler.jsonc`.
 
-```bash
-npm run build
-npx wrangler login
-npx wrangler pages project create stfu --production-branch main
-npx wrangler pages deploy dist --branch main
-```
-
-To publish on every push instead, connect the GitHub repository in the Cloudflare dashboard with build command `npm run build` and output directory `dist`.
+The GitHub repository is connected in the Cloudflare dashboard, so every push to `main` publishes a new version. Build command: `npm run build`. Deploy command: `npx wrangler deploy`.
