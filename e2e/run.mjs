@@ -52,6 +52,14 @@ async function open({ settings = {}, session, controlled = true, allow = true, s
       if (session) localStorage.setItem('stfu.session', JSON.stringify(session));
       sessionStorage.seeded = '1';
     }
+    // Phones refuse media elements that play without a tap, so the sound must come from the running audio context.
+    HTMLMediaElement.prototype.play = async () => { throw new DOMException('no tap', 'NotAllowedError'); };
+    const start = AudioBufferSourceNode.prototype.start;
+    window.soundsPlayed = 0;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.context.state === 'running' && this.buffer?.duration > 0.5) window.soundsPlayed++;
+      return start.apply(this, args);
+    };
     if (!allow) navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); };
     else if (controlled) {
       navigator.mediaDevices.getUserMedia = async () => {
@@ -80,6 +88,28 @@ const running = (extra = {}) => {
   return { startedAt: now - 20 * MIN, plannedEnd: now + 25 * MIN, addedMs: 0, spills: 0, ...extra };
 };
 const loud = (page, on) => page.evaluate((v) => window.loud(v), on);
+
+/** Every part of the screen must be inside the viewport, and the parts must not cover each other. */
+async function fits(page, name) {
+  const problems = await page.evaluate(() => {
+    const parts = [...document.querySelectorAll('.stage :is(.label, .digits, .facts span, .empty, .track, .btn, h1, .verdict, .slot)')]
+      .map((el) => ({ el, box: el.getBoundingClientRect(), what: `${el.className} "${el.textContent.trim().slice(0, 20)}"` }));
+    const out = [];
+    if (document.documentElement.scrollHeight > innerHeight) out.push(`page is ${document.documentElement.scrollHeight} px high in ${innerHeight}`);
+    for (const { box, what } of parts) {
+      if (box.top < 0 || box.left < 0 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) out.push(`${what} is outside`);
+    }
+    parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
+      const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+      const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+      if (x > 6 && y > 6) out.push(`${a.what} covers ${b.what}`);
+    }));
+    const slot = document.querySelector('.slot').getBoundingClientRect();
+    if (Math.min(slot.width, slot.height) < 90) out.push(`glass has only ${Math.round(slot.width)}x${Math.round(slot.height)}`);
+    return out;
+  });
+  page.errors.push(...problems.map((p) => `${name}: ${p}`));
+}
 
 /** After a reload the browser may want a click before it lets the page listen. */
 async function listen(page) {
@@ -121,7 +151,41 @@ const checks = {
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await page.locator('.spray').waitFor({ timeout: 6000 });
     assert.equal((await saved(page)).spills, 1);
+    assert.equal(await page.evaluate(() => window.soundsPlayed), 1, 'a spill must be heard');
     return page;
+  },
+  async 'phones show everything without scrolling'() {
+    const sizes = [[390, 844], [390, 664], [375, 553], [360, 640], [844, 390], [750, 342], [667, 331]];
+    const pages = await Promise.all(sizes.map(async (size) => {
+      const name = size.join('x');
+      const now = Date.now();
+      const rest = await open({ size, session: { startedAt: now - 45 * MIN, plannedEnd: now - MIN, addedMs: 45_000, spills: 3 } });
+      await sleep(900);
+      await shot(rest, `phone-break-${name}`);
+      await fits(rest, `break ${name}`);
+
+      const page = await open({ size, session: running({ addedMs: 105_000, spills: 7 }), settings: { holdSec: 0.5, maxExtraMin: 2 } });
+      await listen(page);
+      await sleep(500);
+      await shot(page, `phone-class-${name}`);
+      await fits(page, `class ${name}`);
+      await loud(page, true);
+      await page.locator('.spray').waitFor();
+      await sleep(900);
+      await shot(page, `phone-spill-${name}`);
+      await sleep(3000);
+      await shot(page, `phone-empty-${name}`);
+      await fits(page, `empty ${name}`);
+      await page.getByRole('button', { name: 'Innstillinger' }).click();
+      await page.getByText('Avansert').click();
+      await sleep(400);
+      await shot(page, `phone-settings-${name}`);
+      await page.getByRole('button', { name: 'Ferdig' }).click();
+      page.errors.push(...rest.errors);
+      return page;
+    }));
+    pages[0].errors.push(...pages.slice(1).flatMap((p) => p.errors));
+    return pages[0];
   },
   async 'empty glass stops adding time'() {
     const page = await open({ settings: { spillSec: 40, maxExtraMin: 1, cooldownSec: 1, holdSec: 0.5 }, session: running() });

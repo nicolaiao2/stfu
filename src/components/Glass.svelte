@@ -34,5 +34,8 @@
 
 <style>
   .slot { width: 100%; height: 100%; min-height: 20rem; }
-  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; pointer-events: none; }
+  @media (max-width: 800px), (max-height: 500px) {
+    .slot { min-height: 0; }
+  }
 </style>
