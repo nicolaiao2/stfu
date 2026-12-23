@@ -2,7 +2,8 @@ import os
 import requests
 import streamlit as st
 
-# fetch from Metered endpoint 
+
+# fetch from Metered endpoint
 @st.cache_data(show_spinner=False, ttl=3600)  # cache for 1 hour
 def get_ice_servers():
     """
@@ -11,13 +12,12 @@ def get_ice_servers():
     """
     api_key = (
         st.secrets.get("METERED_API_KEY")  # preferred: put api key in secrets
-        or os.getenv("METERED_API_KEY")    # alt: env var
+        or os.getenv("METERED_API_KEY")  # alt: env var
     )
 
     if not api_key:
         st.error("No Metered API key configured")
         raise ValueError("No Metered API key configured")
-        
 
     url = "https://stfu.metered.live/api/v1/turn/credentials"
     try:

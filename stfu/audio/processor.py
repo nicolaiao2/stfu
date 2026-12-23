@@ -2,8 +2,10 @@ import math
 import numpy as np
 from streamlit_webrtc import AudioProcessorBase
 
+
 class NoiseProcessor(AudioProcessorBase):
     """Compute a simple RMS-based mic loudness indicator."""
+
     def __init__(self) -> None:
         self.level = 0.0
         self.raw_rms = 0.0

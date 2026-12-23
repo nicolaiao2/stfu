@@ -1,4 +1,5 @@
-import time, math
+import time
+import math
 import streamlit as st
 import numpy as np
 from streamlit_webrtc import webrtc_streamer, WebRtcMode
@@ -7,6 +8,7 @@ from stfu.servers.ice import get_ice_servers
 from ...state import init_state
 from ...audio.processor import NoiseProcessor
 from ..glass import render_glass
+
 
 def render():
     init_state()
@@ -44,17 +46,17 @@ def render():
     processor_status = "not-created"
     manual_frames_used = False
 
-    if ctx is not None and getattr(ctx.state, 'playing', False):
+    if ctx is not None and getattr(ctx.state, "playing", False):
         if ctx.audio_processor is not None:
             processor_status = "ready"
-            raw_rms = float(getattr(ctx.audio_processor, 'raw_rms', 0.0))
+            raw_rms = float(getattr(ctx.audio_processor, "raw_rms", 0.0))
         else:
             processor_status = "missing (fallback active)"
-            receiver = getattr(ctx, 'audio_receiver', None)
+            receiver = getattr(ctx, "audio_receiver", None)
             if receiver is not None:
                 try:
                     frames = receiver.get_frames(timeout=0.1)
-                    import av  # type: ignore
+
                     levels = []
                     for f in frames:
                         arr = f.to_ndarray()
@@ -74,13 +76,13 @@ def render():
     elif ctx is not None:
         processor_status = "connecting"
 
-    if processor_status != 'ready':
+    if processor_status != "ready":
         info_msg = f"Lydstatus: {processor_status}. Tillat mikrofon og vent litt."
         if manual_frames_used:
             info_msg += " (midlertidig reserve aktiv)."
         st.info(info_msg)
 
-    if processor_status in ('ready', 'missing (fallback active)'):
+    if processor_status in ("ready", "missing (fallback active)"):
         nf = ss.noise_floor_rms
         if nf == 0.0:
             ss.noise_floor_rms = raw_rms
@@ -91,7 +93,11 @@ def render():
         compressed = math.pow(effective, 0.5)
         unsmoothed = min(1.2, compressed * 3.0)
         alpha = float(ss.smoothing_alpha)
-        ss.smoothed_level = unsmoothed if ss.smoothed_level == 0.0 else alpha * unsmoothed + (1 - alpha) * ss.smoothed_level
+        ss.smoothed_level = (
+            unsmoothed
+            if ss.smoothed_level == 0.0
+            else alpha * unsmoothed + (1 - alpha) * ss.smoothed_level
+        )
         display_level = ss.smoothed_level
         hist = ss.rms_history
         hist.append(display_level)
@@ -99,7 +105,7 @@ def render():
             del hist[: len(hist) - 240]
         ss.max_rms = max(ss.max_rms, display_level)
 
-    if not ss.timer_running and raw_rms > 0.0 and processor_status == 'ready':
+    if not ss.timer_running and raw_rms > 0.0 and processor_status == "ready":
         ss.timer_running = True
         ss.started_at = now
         ss.last_update = now
@@ -133,12 +139,15 @@ def render():
         if elapsed >= class_secs or ss.water_left_ml <= 0.0:
             ss.done = True
 
-    col1, col2 = st.columns([1,1])
+    col1, col2 = st.columns([1, 1])
     with col1:
-        tilt_active = (ss.tilt_until > now)
+        tilt_active = ss.tilt_until > now
         spill_intensity = ss.last_penalty_intensity if tilt_active else 0.0
         render_glass(ss.water_left_ml, ml_total, tilt=tilt_active, spill_intensity=spill_intensity)
-        st.markdown(f"<div style='text-align:center; font-size:1.2rem; margin-top:-12px;'>{ss.water_left_ml:.1f} ml</div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div style='text-align:center; font-size:1.2rem; margin-top:-12px;'>{ss.water_left_ml:.1f} ml</div>",
+            unsafe_allow_html=True,
+        )
     with col2:
         if ss.timer_running:
             st.metric("Nåværende volum", f"{display_level:.2f}")
@@ -148,28 +157,48 @@ def render():
             st.metric("Straffer", f"{ss.penalty_events}")
         else:
             st.info("Venter på lyd for å starte klokka… lag en liten lyd.")
-        ss.noise_threshold = st.slider("Støysterskel", 0.5, 1.4, float(ss.noise_threshold), 0.01, help="Over linja tappes glasset. Passeres den får dere også et søl (1.5s cooldown).")
+        ss.noise_threshold = st.slider(
+            "Støysterskel",
+            0.5,
+            1.4,
+            float(ss.noise_threshold),
+            0.01,
+            help="Over linja tappes glasset. Passeres den får dere også et søl (1.5s cooldown).",
+        )
         projected_break = ss.water_left_ml
     st.metric("Gjenværende pause", f"{projected_break:.1f} min")
     remaining = max(0.0, class_secs - elapsed)
-    st.caption(f"Tid igjen: {int(remaining//60)}m {int(remaining%60)}s")
+    st.caption(f"Tid igjen: {int(remaining // 60)}m {int(remaining % 60)}s")
 
     recent_penalty = (now - ss.last_penalty_time) < 1.5
     if recent_penalty and ss.last_penalty_time > ss.last_sound_played_time:
         audio_tag = ""
-        if getattr(ss, 'alert_sound_b64', ''):
-            audio_tag = f"<audio autoplay style='display:none;'><source src=\"data:audio/mp3;base64,{ss.alert_sound_b64}\" type=\"audio/mpeg\" /></audio>"
-        st.markdown(f"{audio_tag}<div style='text-align:center; font-size:2rem; font-weight:700; color:#ff2d2d;'>STFU! 🤫</div>", unsafe_allow_html=True)
+        if getattr(ss, "alert_sound_b64", ""):
+            audio_tag = f'<audio autoplay style=\'display:none;\'><source src="data:audio/mp3;base64,{ss.alert_sound_b64}" type="audio/mpeg" /></audio>'
+        st.markdown(
+            f"{audio_tag}<div style='text-align:center; font-size:2rem; font-weight:700; color:#ff2d2d;'>STFU! 🤫</div>",
+            unsafe_allow_html=True,
+        )
         ss.last_sound_played_time = ss.last_penalty_time
 
     if ss.rms_history:
         try:
-            import pandas as pd, altair as alt
-            df = pd.DataFrame({'idx': list(range(len(ss.rms_history))), 'level': ss.rms_history})
+            import pandas as pd
+            import altair as alt
+
+            df = pd.DataFrame({"idx": list(range(len(ss.rms_history))), "level": ss.rms_history})
             thr = float(ss.noise_threshold)
-            level_line = alt.Chart(df).mark_line(color="#1f77b4").encode(x='idx', y=alt.Y('level', scale=alt.Scale(domain=[0,1.25])))
-            thr_rule = alt.Chart(pd.DataFrame({'thr':[thr]})).mark_rule(color='red').encode(y='thr')
-            st.altair_chart((level_line + thr_rule).properties(height=260), use_container_width=True)
+            level_line = (
+                alt.Chart(df)
+                .mark_line(color="#1f77b4")
+                .encode(x="idx", y=alt.Y("level", scale=alt.Scale(domain=[0, 1.25])))
+            )
+            thr_rule = (
+                alt.Chart(pd.DataFrame({"thr": [thr]})).mark_rule(color="red").encode(y="thr")
+            )
+            st.altair_chart(
+                (level_line + thr_rule).properties(height=260), use_container_width=True
+            )
         except Exception:
             st.line_chart(ss.rms_history, height=260)
 
@@ -182,14 +211,18 @@ def render():
             ss.done = True
 
     with st.expander("Manuell kontroll / juksepanel", expanded=False):
-        ss.debug_override_enabled = st.checkbox("Overstyr nivå manuelt", value=ss.debug_override_enabled)
+        ss.debug_override_enabled = st.checkbox(
+            "Overstyr nivå manuelt", value=ss.debug_override_enabled
+        )
         if ss.debug_override_enabled:
-            ss.debug_level_override = st.slider("Testnivå", 0.0, 1.5, float(ss.debug_level_override), 0.01)
+            ss.debug_level_override = st.slider(
+                "Testnivå", 0.0, 1.5, float(ss.debug_level_override), 0.01
+            )
             st.caption("Denne verdien erstatter målt nivå (lek litt).")
 
     if not ss.done:
-        st_autorefresh = __import__('streamlit_autorefresh').st_autorefresh
-        st_autorefresh(interval=500, key='tick')
+        st_autorefresh = __import__("streamlit_autorefresh").st_autorefresh
+        st_autorefresh(interval=500, key="tick")
     else:
         final_break = min(ss.max_break_minutes, ss.water_left_ml)
         st.success(f"Timen er ferdig. Pause: {final_break:.1f} minutter")

@@ -1,4 +1,4 @@
-# 🥛 Quiet Break — Copilot Instructions
+# 🥛 Quiet Break — Instructions
 
 ## Project Overview
 
@@ -18,22 +18,25 @@ This Streamlit project creates an interactive classroom noise monitor. The inter
   * Contains two main functions: `settings_page()` and `class_page()`.
   * Uses a `NoiseProcessor` class (inherits `AudioProcessorBase`) to compute RMS noise levels.
   * Uses `streamlit_autorefresh` for smooth, periodic UI updates.
-* **`requirements.txt`** *(optional)* — Typical dependencies:
-
-  ```
-  streamlit
-  streamlit-webrtc
-  streamlit-autorefresh
-  numpy
-  ```
+* **`pyproject.toml`** — Project metadata and dependencies, managed with [uv](https://docs.astral.sh/uv/). Top-level deps: `streamlit`, `streamlit-webrtc`, `streamlit-autorefresh`, `numpy`, `requests`, `av`. Dev deps (`pytest`, `ruff`) live in the `dev` dependency group.
+* **`Makefile`** — Common dev commands (`sync`, `serve`, `test`, `lint`, `format`, `clean`).
 
 ## Development Commands
 
-Run locally:
+This project uses **uv** for dependency management (no more `pip install`).
 
 ```bash
-pip install -r requirements.txt
-streamlit run app.py
+make sync     # uv sync — create .venv and install dependencies
+make serve    # uv run streamlit run app.py
+make test     # uv run pytest
+```
+
+Or call uv directly:
+
+```bash
+uv sync
+uv run streamlit run app.py
+uv run pytest
 ```
 
 ## Project Structure
@@ -41,10 +44,13 @@ streamlit run app.py
 ```
 project-root/
 │
-├── app.py                   # Main Streamlit app
-├── copilot-instructions.md  # This file
-├── requirements.txt         # Dependencies
-└── README.md                # General documentation (optional)
+├── app.py            # Streamlit entrypoint + router
+├── stfu/             # Application package (state, audio, servers, ui)
+├── tests/            # pytest suite
+├── pyproject.toml    # Project metadata & dependencies (uv)
+├── uv.lock           # Locked dependency versions
+├── Makefile          # Common dev commands
+└── README.md         # General documentation
 ```
 
 ## Copilot Tips
