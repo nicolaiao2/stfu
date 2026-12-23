@@ -58,7 +58,7 @@
     {@render field('spillSec', 'Straff per søl', 'sek')}
     {@render field('maxExtraMin', 'Maks straff', 'min')}
   </div>
-  <p class="sum">Glasset tåler <b>{spills} søl</b>. 
+  <p class="sum">Glasset kan søle <b>{spills} {spills === 1 ? 'gang' : 'ganger'}</b>. 
     {#if s.maxExtraMin < s.breakMin}Straffen spiser av pausen, som alltid blir minst <b>{Math.round((s.breakMin - s.maxExtraMin) * 10) / 10} min</b>.
     {:else}Straffen kan spise <b>hele pausen</b>.{/if}
   </p>
