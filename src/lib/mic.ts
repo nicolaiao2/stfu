@@ -7,10 +7,15 @@ export type MicStatus = 'off' | 'starting' | 'on' | 'suspended' | 'denied' | 'mi
 export class Mic {
   #ctx: AudioContext | null = null;
   #stream: MediaStream | null = null;
+  #clip: AudioBuffer | null = null;
   /** Changes on every start and stop, so an interrupted start can tell that it is outdated. */
   #run = 0;
 
-  constructor(private onLevel: (db: number) => void, private onStatus: (s: MicStatus) => void) {}
+  constructor(
+    private onLevel: (db: number) => void,
+    private onStatus: (s: MicStatus) => void,
+    private sound: ArrayBuffer,
+  ) {}
 
   async start(): Promise<boolean> {
     this.stop();
@@ -31,6 +36,8 @@ export class Mic {
       this.#stream = stream;
       const ctx = new AudioContext();
       this.#ctx = ctx;
+      // Decoding empties the buffer it is given, so it gets a copy. Without the clip, listening still works.
+      if (!this.#clip) ctx.decodeAudioData(this.sound.slice(0)).then((clip) => (this.#clip = clip), () => {});
       stream.getAudioTracks()[0].onended = () => {
         this.stop();
         this.onStatus('lost');
@@ -56,6 +63,18 @@ export class Mic {
       this.onStatus(name === 'NotAllowedError' ? 'denied' : name === 'NotFoundError' ? 'missing' : 'failed');
       return false;
     }
+  }
+
+  /**
+   * Plays the sound and returns its length in seconds, or 0 when it cannot play.
+   * It uses the microphone's audio context, because phones block media elements that start without a tap.
+   */
+  play(): number {
+    if (!this.#clip || this.#ctx?.state !== 'running') return 0;
+    const source = new AudioBufferSourceNode(this.#ctx, { buffer: this.#clip });
+    source.connect(this.#ctx.destination);
+    source.start();
+    return this.#clip.duration;
   }
 
   stop() {

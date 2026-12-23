@@ -48,7 +48,7 @@
   .start:hover { background: var(--yellow); }
   .start:active { translate: 0.2rem 0.25rem; box-shadow: 0.1rem 0.1rem 0 var(--ink); }
   @media (max-width: 800px) {
-    .stage { grid-template-columns: minmax(0, 1fr); }
+    .stage { grid-template-columns: minmax(0, 1fr); padding: 4vh 4vw 5vh; }
     .hero { height: auto; position: static; }
     .glass { display: none; }
   }

@@ -1,4 +1,4 @@
-import heyUrl from '../assets/hey.mp3';
+import heyUrl from '../assets/hey.mp3?inline';
 import { Mic, type MicStatus } from './mic';
 import {
   addSpill, breakEndsAt, clockToMs, endsAt, newGate, newSession, normalizeSettings,
@@ -7,6 +7,8 @@ import {
 
 const MIN = 60_000;
 const SILENCE = -100;
+// Built into the script as a data URL, so the page needs no network access to load it.
+const hey = Uint8Array.from(atob(heyUrl.split(',')[1]), (c) => c.charCodeAt(0)).buffer;
 
 function load(key: string): unknown {
   try {
@@ -47,8 +49,7 @@ class Game {
   );
 
   #gate = newGate();
-  #mic = new Mic((db) => this.#onLevel(db), (s) => this.#onMicStatus(s));
-  #sound = new Audio(heyUrl);
+  #mic = new Mic((db) => this.#onLevel(db), (s) => this.#onMicStatus(s), hey);
   #wakeLock: WakeLockSentinel | null = null;
 
   constructor() {
@@ -164,10 +165,8 @@ class Game {
     this.#setSession(next);
     this.lastSpill = { n: next.spills, seconds: Math.round((next.addedMs - session.addedMs) / 1000) };
     if (this.settings.sound) {
-      const soundMs = (this.#sound.duration || 3) * 1000 + 500;
-      this.#gate.quietUntil = Math.max(this.#gate.quietUntil, now + soundMs);
-      this.#sound.currentTime = 0;
-      this.#sound.play().catch(() => {});
+      // The microphone hears the sound too, so nothing counts until it is over.
+      this.#gate.quietUntil = Math.max(this.#gate.quietUntil, now + this.#mic.play() * 1000 + 500);
     }
   }
 

@@ -34,4 +34,19 @@
   .timer { font-size: min(11vw, 24vh); --shade: #0a84ff; }
   .verdict { font: 1.6rem/1.25 var(--marker); padding: 1.3rem 1.5rem 1rem; rotate: 1deg; max-width: 34rem; }
   .btn { font-size: 1.2rem; }
+  @media (max-width: 800px) and (orientation: portrait) {
+    .stage { height: 100dvh; min-height: 0; grid-template-rows: auto minmax(0, 1fr); padding: 1.6rem 5vw 1rem; }
+    section { gap: 1.1rem; }
+    h1 { font-size: min(17vw, 14dvh); }
+    .timer { font-size: min(24vw, 17dvh); }
+    .verdict { font-size: 1.2rem; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    section { gap: 0.8rem; }
+    h1 { font-size: 19dvh; }
+    .label { font-size: 1.4rem; }
+    .timer { font-size: 19dvh; }
+    .verdict { font-size: 1rem; padding: 0.8rem 1rem 0.6rem; }
+    .btn { font-size: 1rem; padding: 0.3rem 0.8rem; }
+  }
 </style>
