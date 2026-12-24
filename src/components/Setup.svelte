@@ -22,7 +22,7 @@
         <p>Snakk som vanlig, og dra grensa til like over det du synes er greit.</p>
         <Meter />
       {:else if game.mic === 'off' || game.mic === 'starting'}
-        <p>Sett maskinen der den skal stå. Lyden måles derfra, og blir aldri tatt opp.</p>
+        <p>Sett maskinen der den skal stå. Lyden måles derfra, og blir aldri tatt opp eller lagret.</p>
         <button class="btn" disabled={game.mic === 'starting'} onclick={() => game.startMic()}>Slå på mikrofonen</button>
       {/if}
       <MicHelp />
